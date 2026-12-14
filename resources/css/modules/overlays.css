@@ -1,0 +1,163 @@
+/* =========================================================
+   VANILLA MODAL, OFFCANVAS, TOAST & CLOSE BUTTON
+   ========================================================= */
+
+.btn-close {
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--nc-text-muted);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.1rem;
+  line-height: 1;
+  transition: background-color var(--nc-transition), color var(--nc-transition);
+}
+.btn-close::before {
+  content: "✕";
+  font-weight: 700;
+}
+.btn-close:hover {
+  background-color: rgba(148, 163, 184, 0.18);
+  color: var(--nc-text);
+}
+.btn-close-white { color: rgba(255, 255, 255, 0.85); }
+.btn-close-white:hover { color: #ffffff; background-color: rgba(255, 255, 255, 0.18); }
+
+/* Modal */
+.modal {
+  position: fixed;
+  inset: 0;
+  z-index: 1055;
+  display: none;
+  width: 100%;
+  height: 100%;
+  overflow-x: hidden;
+  overflow-y: auto;
+  background-color: var(--nc-backdrop);
+  backdrop-filter: blur(4px);
+  padding: 1rem;
+}
+.modal.show {
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+}
+.modal-dialog {
+  position: relative;
+  width: 100%;
+  max-width: 500px;
+  margin: 1.5rem auto;
+  pointer-events: auto;
+}
+.modal-dialog.modal-lg { max-width: 800px; }
+.modal-dialog-centered {
+  margin-block: auto;
+}
+.modal-dialog-scrollable .modal-content {
+  max-height: calc(100vh - 3rem);
+  overflow: hidden;
+}
+.modal-dialog-scrollable .modal-body {
+  overflow-y: auto;
+}
+.modal-content {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  background-color: var(--nc-surface);
+  border: 1px solid var(--nc-border);
+  border-radius: var(--nc-radius-xl);
+  box-shadow: var(--nc-shadow-lg);
+  color: var(--nc-text);
+  overflow: hidden;
+}
+.modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 1rem 1.25rem;
+  border-bottom: 1px solid var(--nc-border);
+}
+.modal-title { margin: 0; font-size: 1.05rem; font-weight: 700; }
+.modal-body { position: relative; flex: 1 1 auto; padding: 1rem 1.25rem; }
+.modal-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  padding: 0.85rem 1.25rem;
+  border-top: 1px solid var(--nc-border);
+}
+
+/* Offcanvas Drawer */
+.offcanvas {
+  position: fixed;
+  top: 0;
+  bottom: 0;
+  z-index: 1055;
+  display: flex;
+  flex-direction: column;
+  width: min(100vw, 400px);
+  background-color: var(--nc-surface);
+  color: var(--nc-text);
+  border-left: 1px solid var(--nc-border);
+  box-shadow: var(--nc-shadow-lg);
+  transform: translateX(100%);
+  visibility: hidden;
+  transition: transform 0.28s ease, visibility 0.28s ease;
+}
+.offcanvas-end { right: 0; }
+.offcanvas.show {
+  transform: translateX(0);
+  visibility: visible;
+}
+.offcanvas-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1050;
+  background-color: var(--nc-backdrop);
+  backdrop-filter: blur(3px);
+}
+.offcanvas-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 1rem 1.25rem;
+  border-bottom: 1px solid var(--nc-border);
+}
+.offcanvas-title { margin: 0; font-size: 1.05rem; font-weight: 700; }
+.offcanvas-body { flex: 1 1 auto; padding: 1rem 1.25rem; overflow-y: auto; }
+.offcanvas-footer { padding: 1rem 1.25rem; border-top: 1px solid var(--nc-border); }
+
+/* Toast */
+.toast-container {
+  position: fixed;
+  z-index: 1090;
+  pointer-events: none;
+}
+.toast {
+  pointer-events: auto;
+  width: min(350px, calc(100vw - 2rem));
+  border-radius: var(--nc-radius-lg);
+  color: #ffffff;
+  background-color: var(--nc-primary);
+  box-shadow: var(--nc-shadow-lg);
+  opacity: 0;
+  transform: translateY(-8px);
+  transition: opacity 0.22s ease, transform 0.22s ease;
+}
+.toast.show {
+  opacity: 1;
+  transform: translateY(0);
+}
+.toast.text-bg-success { background-color: var(--nc-success); }
+.toast.text-bg-danger { background-color: var(--nc-danger); }
+.toast.text-bg-primary { background-color: var(--nc-primary); }
+.toast-body { padding: 0.65rem 0.9rem; font-size: 0.85rem; }

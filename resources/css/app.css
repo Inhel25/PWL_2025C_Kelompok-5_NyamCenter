@@ -1,0 +1,5 @@
+/* =========================================================
+   NYAMCENTER CUSTOMER APP CSS (MODULAR VANILLA CSS)
+   ========================================================= */
+@import './core.css';
+@import './modules/app-theme.css';

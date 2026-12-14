@@ -1,0 +1,9 @@
+/* =========================================================
+   NYAMCENTER CORE VANILLA CSS (MODULAR ENTRYPOINT)
+   Digunakan oleh Admin, Pemilik Stan, Auth, & Template Umum
+   ========================================================= */
+@import './modules/tokens.css';
+@import './modules/reset.css';
+@import './modules/layout.css';
+@import './modules/components.css';
+@import './modules/overlays.css';

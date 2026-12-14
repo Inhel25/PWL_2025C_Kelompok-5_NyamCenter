@@ -1,0 +1,330 @@
+/* =========================================================
+   NYAMCENTER CUSTOMER MOBILE THEME (VANILLA CSS)
+   ========================================================= */
+
+.nav-action-btn {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  border: 1px solid var(--nc-border);
+  background: var(--nc-surface);
+  color: var(--nc-text);
+  cursor: pointer;
+  transition: all var(--nc-transition);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  user-select: none;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.nav-action-btn.rounded-pill {
+  width: auto;
+  height: auto;
+}
+
+.nav-action-btn:hover {
+  border-color: var(--nc-primary);
+  background-color: var(--nc-bg-tertiary);
+  color: var(--nc-text);
+}
+
+/* Category & Stand chip styling */
+.category-chip,
+.stand-chip {
+  border: 1.5px solid var(--nc-border);
+  background: var(--nc-surface);
+  color: var(--nc-text);
+  padding: 0.45rem 1rem;
+  border-radius: 50rem;
+  font-weight: 600;
+  font-size: 11.5px;
+  white-space: nowrap;
+  transition: all var(--nc-transition);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  text-decoration: none;
+  flex-shrink: 0;
+  user-select: none;
+}
+
+.category-chip:hover,
+.stand-chip:hover {
+  border-color: var(--nc-primary);
+  color: var(--nc-primary);
+  background-color: rgba(var(--nc-primary-rgb), 0.06);
+}
+
+.category-chip.active,
+.stand-chip.active {
+  background: rgba(var(--nc-primary-rgb), 0.15);
+  border-color: var(--nc-primary);
+  color: var(--nc-primary);
+  font-weight: 700;
+}
+
+/* Menu & Voucher card hover */
+.menu-card {
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+.menu-card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.16);
+}
+
+.voucher-card {
+  transition: background-color 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+  border: 1.5px solid var(--nc-border) !important;
+}
+.voucher-card:hover {
+  border-color: var(--nc-primary) !important;
+  background-color: rgba(var(--nc-primary-rgb), 0.04);
+  box-shadow: 0 4px 14px rgba(var(--nc-primary-rgb), 0.12) !important;
+}
+
+/* Checkout Service Type & Payment Method Selection Cards */
+.service-type-card {
+  border: 1.5px solid var(--nc-border);
+  background: var(--nc-surface);
+  border-radius: 1rem;
+  padding: 1rem 0.75rem;
+  text-align: center;
+  cursor: pointer;
+  transition: all var(--nc-transition);
+  color: var(--nc-text);
+  user-select: none;
+}
+.service-type-card:hover {
+  border-color: var(--nc-primary);
+  transform: translateY(-2px);
+}
+.btn-check:checked + .service-type-card {
+  border-color: var(--nc-primary);
+  background: rgba(var(--nc-primary-rgb), 0.1);
+  color: var(--nc-primary);
+  box-shadow: 0 0 0 1px var(--nc-primary);
+}
+
+.payment-card {
+  border: 1.5px solid var(--nc-border);
+  background: var(--nc-surface);
+  border-radius: 0.875rem;
+  padding: 0.875rem 1rem;
+  display: flex;
+  align-items: center;
+  gap: 0.875rem;
+  cursor: pointer;
+  transition: all var(--nc-transition);
+  color: var(--nc-text);
+  user-select: none;
+}
+.payment-card:hover {
+  border-color: var(--nc-primary);
+  transform: translateY(-2px);
+}
+.btn-check:checked + .payment-card {
+  border-color: var(--nc-primary);
+  background: rgba(var(--nc-primary-rgb), 0.1);
+  box-shadow: 0 0 0 1px var(--nc-primary);
+}
+
+/* Option rows inside Customization Modal */
+.option-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  padding: 0.85rem 1.15rem;
+  border-radius: 0.875rem;
+  border: 1.5px solid var(--nc-border);
+  background: var(--nc-surface);
+  cursor: pointer;
+  transition: all var(--nc-transition);
+  user-select: none;
+}
+.option-row:hover {
+  border-color: var(--nc-primary);
+  transform: translateY(-1px);
+}
+.option-row.selected {
+  border-color: var(--nc-primary);
+  background: rgba(var(--nc-primary-rgb), 0.08);
+  box-shadow: 0 0 0 1px var(--nc-primary);
+}
+.option-label-wrap {
+  display: flex;
+  align-items: center;
+  gap: 0.875rem;
+}
+.option-label-wrap .form-check-input {
+  cursor: pointer;
+  width: 1.15rem;
+  height: 1.15rem;
+  flex-shrink: 0;
+}
+
+/* Cart item row styling */
+.cart-item-row {
+  display: flex;
+  gap: 0.875rem;
+  padding: 0.875rem 0;
+  border-bottom: 1px solid var(--nc-border);
+}
+.cart-item-img {
+  width: 64px;
+  height: 64px;
+  border-radius: 0.625rem;
+  object-fit: cover;
+  flex-shrink: 0;
+}
+.cart-item-info {
+  display: flex;
+  flex-direction: column;
+  flex-grow: 1;
+  gap: 0.25rem;
+}
+.cart-item-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+}
+.cart-item-name {
+  font-size: 0.95rem;
+  font-weight: 700;
+  margin: 0;
+}
+.cart-item-remove {
+  background: none;
+  border: none;
+  color: var(--nc-text-muted);
+  padding: 0.25rem;
+  cursor: pointer;
+}
+.cart-item-remove:hover { color: var(--nc-danger); }
+.cart-item-customs {
+  font-size: 0.75rem;
+  color: var(--nc-text-muted);
+  line-height: 1.3;
+}
+.cart-item-bottom {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 0.35rem;
+}
+.cart-item-price {
+  font-weight: 700;
+  color: var(--nc-primary);
+  font-size: 0.95rem;
+}
+.cart-item-stepper {
+  display: flex;
+  align-items: center;
+  border: 1px solid var(--nc-border);
+  border-radius: 50rem;
+  overflow: hidden;
+}
+.cart-item-stepper button {
+  background: none;
+  border: none;
+  padding: 0.2rem 0.6rem;
+  font-size: 0.85rem;
+  font-weight: bold;
+  cursor: pointer;
+  color: var(--nc-text);
+}
+.cart-item-stepper button:hover { background: var(--nc-bg-tertiary); }
+.cart-item-stepper span { padding: 0 0.4rem; font-size: 0.85rem; font-weight: 600; }
+
+.cart-empty-state { text-align: center; padding: 3rem 1rem; }
+.cart-empty-icon { font-size: 3rem; margin-bottom: 1rem; }
+
+/* Mobile-only container & desktop framing */
+body.mobile-only-body {
+  margin: 0;
+  padding: 0;
+  min-height: 100vh;
+  background-color: #030712;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  overflow-x: hidden;
+}
+[data-theme="light"] body.mobile-only-body {
+  background-color: #e2e8f0;
+}
+
+.mobile-app-container {
+  width: 100%;
+  max-width: 440px;
+  min-height: 100vh;
+  background-color: var(--nc-bg);
+  box-shadow: 0 0 50px rgba(0, 0, 0, 0.6);
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  padding-bottom: 85px;
+  border-left: 1px solid var(--nc-border);
+  border-right: 1px solid var(--nc-border);
+  overflow-x: hidden;
+}
+
+@media (max-width: 480px) {
+  .mobile-app-container {
+    max-width: 100%;
+    border-left: none;
+    border-right: none;
+    box-shadow: none;
+  }
+}
+
+/* Floating Bottom Navigation Dock */
+.mobile-bottom-dock {
+  position: fixed;
+  bottom: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: calc(100% - 24px);
+  max-width: 416px;
+  background: rgba(17, 24, 39, 0.95);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 50rem;
+  padding: 6px 8px;
+  display: flex;
+  justify-content: space-around;
+  align-items: center;
+  z-index: 1040;
+  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.4);
+}
+[data-theme="light"] .mobile-bottom-dock {
+  background: rgba(255, 255, 255, 0.95);
+  border: 1px solid rgba(0, 0, 0, 0.08);
+  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.12);
+}
+
+.bottom-dock-btn {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 14px;
+  border-radius: 50rem;
+  color: #9ca3af;
+  text-decoration: none;
+  border: none;
+  background: transparent;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all var(--nc-transition);
+}
+.bottom-dock-btn:hover { color: var(--nc-primary); }
+.bottom-dock-btn.active {
+  background-color: var(--nc-primary);
+  color: #ffffff !important;
+  box-shadow: 0 4px 12px rgba(var(--nc-primary-rgb), 0.35);
+}
