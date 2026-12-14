@@ -1,0 +1,502 @@
+#!/usr/bin/env php
+<?php
+// NyamCenter - Native Command Line Interface (CLI) Engine untuk NyamCenter MVC
+// Penggunaan: php NyamCenter <command> [argument]
+
+define('CLI_MODE', true);
+
+// Muat Environment & Core Application
+require_once __DIR__ . '/app/init.php';
+require_once __DIR__ . '/migrate.php';
+
+// ANSI Color formatting helper
+class Console {
+    public static function color(string $text, string $colorCode): string {
+        return "\033[{$colorCode}m{$text}\033[0m";
+    }
+
+    public static function success(string $text): void {
+        echo self::color(" ✔ {$text}", "32") . "\n";
+    }
+
+    public static function info(string $text): void {
+        echo self::color(" ℹ {$text}", "36") . "\n";
+    }
+
+    public static function warn(string $text): void {
+        echo self::color(" ⚠ {$text}", "33") . "\n";
+    }
+
+    public static function error(string $text): void {
+        echo self::color(" ✖ {$text}", "31") . "\n";
+    }
+
+    public static function title(string $text): void {
+        echo "\n" . self::color("=== {$text} ===", "35") . "\n";
+    }
+}
+
+// Handler Command Line Arguments
+$command = $argv[1] ?? 'list';
+$argument = $argv[2] ?? null;
+
+switch ($command) {
+    case 'serve':
+        $port = '8000';
+        // Dukung format php NyamCenter serve 8080 atau php NyamCenter serve --port=8080
+        if (!empty($argument)) {
+            if (strpos($argument, '--port=') === 0) {
+                $port = substr($argument, 7);
+            } else {
+                $port = $argument;
+            }
+        }
+
+        echo "\n\033[35m=== NyamCenter CLI ===\033[0m  \033[37mv1.0 (Native Edition)\033[0m\n\n";
+
+        Console::info("NyamCenter Development Server aktif di: " . Console::color("http://127.0.0.1:{$port}", "32;1"));
+        Console::info("Tekan [Ctrl+C] untuk menghentikan server.\n");
+        passthru("php -S 127.0.0.1:{$port} -t public");
+        break;
+
+    case 'dev':
+        $port = '8000';
+        if (!empty($argument)) {
+            if (strpos($argument, '--port=') === 0) {
+                $port = substr($argument, 7);
+            } else {
+                $port = $argument;
+            }
+        }
+
+        $hotFile = __DIR__ . '/public/hot';
+        $viteUrl = 'http://127.0.0.1:5173';
+
+        // Pastikan dependensi Vite tersedia sebelum menyalakan server
+        $viteBin = __DIR__ . '/node_modules/vite/bin/vite.js';
+        if (!is_dir(__DIR__ . '/node_modules')) {
+            Console::error("Folder node_modules belum tersedia! Jalankan 'npm install' terlebih dahulu, atau gunakan 'php NyamCenter serve'.");
+            exit(1);
+        }
+
+        // Cek apakah port PHP atau Vite sudah dipakai proses lain
+        $checkPhpPort = @fsockopen('127.0.0.1', (int)$port, $errno, $errstr, 0.3);
+        if (is_resource($checkPhpPort)) {
+            fclose($checkPhpPort);
+            Console::error("Port {$port} sudah digunakan oleh proses lain! Hentikan server lama atau jalankan: php NyamCenter dev 8080");
+            exit(1);
+        }
+        $checkVitePort = @fsockopen('127.0.0.1', 5173, $errno, $errstr, 0.3);
+        if (is_resource($checkVitePort)) {
+            fclose($checkVitePort);
+            Console::error("Port 5173 (Vite) sudah digunakan oleh proses lain! Hentikan proses Vite lama terlebih dahulu.");
+            exit(1);
+        }
+
+        file_put_contents($hotFile, $viteUrl);
+
+        echo "\n\033[35m=== NyamCenter CLI ===\033[0m  \033[37mFull-Stack Dev Engine\033[0m\n\n";
+
+        Console::info("Menjalankan PHP Server + Vite HMR Dev Server secara bersamaan...");
+        Console::info("Aplikasi Web PHP  : " . Console::color("http://127.0.0.1:{$port}", "32;1") . " \033[90m(Buka URL ini di browser)\033[0m");
+        Console::info("Asset Vite Server : " . Console::color($viteUrl, "36;1"));
+        Console::info("Tekan [Ctrl+C] untuk menghentikan kedua server sekaligus.\n");
+
+        $descriptors = [
+            0 => ['pipe', 'r'],
+            1 => defined('STDOUT') ? STDOUT : ['file', 'php://stdout', 'w'],
+            2 => defined('STDERR') ? STDERR : ['file', 'php://stderr', 'w'],
+        ];
+
+        // 1. Jalankan PHP Built-in Server
+        $phpBin = escapeshellarg(PHP_BINARY);
+        $phpCmd = "{$phpBin} -S 127.0.0.1:{$port} -t public";
+        $phpProc = proc_open($phpCmd, $descriptors, $phpPipes, __DIR__);
+
+        // 2. Jalankan Vite Dev Server (prioritaskan bin/vite.js langsung agar tahan copy/zip)
+        $viteCmd = file_exists($viteBin)
+            ? 'node ' . escapeshellarg($viteBin)
+            : 'npx vite';
+        $viteProc = proc_open($viteCmd, $descriptors, $vitePipes, __DIR__);
+
+        $cleanedUp = false;
+        $cleanup = function($exitCode = 0) use (&$phpProc, &$viteProc, $hotFile, &$cleanedUp) {
+            if ($cleanedUp) {
+                return;
+            }
+            $cleanedUp = true;
+
+            if (file_exists($hotFile)) {
+                @unlink($hotFile);
+            }
+            foreach ([$phpProc, $viteProc] as $proc) {
+                if (is_resource($proc)) {
+                    $status = proc_get_status($proc);
+                    if ($status['running']) {
+                        if (PHP_OS_FAMILY === 'Windows' && !empty($status['pid'])) {
+                            @pclose(@popen("taskkill /F /T /PID " . (int)$status['pid'] . " 2>NUL", "r"));
+                        }
+                        @proc_terminate($proc);
+                    }
+                    @proc_close($proc);
+                }
+            }
+            echo "\n" . Console::color(" ✔ Server berhasil dimatikan dengan aman.", "33") . "\n";
+            exit($exitCode);
+        };
+
+        if (function_exists('sapi_windows_set_ctrl_handler')) {
+            sapi_windows_set_ctrl_handler(function() use ($cleanup) {
+                $cleanup(0);
+            });
+        }
+        if (function_exists('pcntl_signal')) {
+            pcntl_signal(SIGINT, fn() => $cleanup(0));
+            pcntl_signal(SIGTERM, fn() => $cleanup(0));
+        }
+
+        while (true) {
+            if (function_exists('pcntl_signal_dispatch')) {
+                pcntl_signal_dispatch();
+            }
+
+            $phpStatus = is_resource($phpProc) ? proc_get_status($phpProc) : ['running' => false, 'exitcode' => 1];
+            $viteStatus = is_resource($viteProc) ? proc_get_status($viteProc) : ['running' => false, 'exitcode' => 1];
+
+            if (!$phpStatus['running']) {
+                Console::error("PHP Built-in Server berhenti secara tidak terduga (exit code: {$phpStatus['exitcode']}).");
+                $cleanup($phpStatus['exitcode'] ?: 1);
+                break;
+            }
+            if (!$viteStatus['running']) {
+                Console::error("Vite Dev Server berhenti secara tidak terduga (exit code: {$viteStatus['exitcode']}).");
+                $cleanup($viteStatus['exitcode'] ?: 1);
+                break;
+            }
+
+            usleep(200000);
+        }
+        break;
+
+    case 'build':
+        Console::title("Mengompilasi Asset Frontend (Vite Production Build)");
+        passthru("npx vite build");
+        $hotFile = __DIR__ . '/public/hot';
+        if (file_exists($hotFile)) {
+            unlink($hotFile);
+        }
+        Console::success("Kompilasi asset selesai! File siap untuk mode hosting/production.");
+        break;
+
+    case 'migrate':
+        $runner = new MigrationRunner();
+        $runner->applyMigrations();
+        if (in_array('--seed', $argv)) {
+            $runner->seed();
+        }
+        break;
+
+    case 'migrate:rollback':
+        $runner = new MigrationRunner();
+        $runner->rollback();
+        break;
+
+    case 'migrate:status':
+        $runner = new MigrationRunner();
+        $runner->status();
+        break;
+
+    case 'db:seed':
+        $runner = new MigrationRunner();
+        $runner->seed();
+        break;
+
+    case 'make:controller':
+        if (!$argument) {
+            Console::error("Nama controller harus ditentukan! Contoh: php NyamCenter make:controller UserController");
+            exit(1);
+        }
+
+        $rawName = str_replace('Controller', '', $argument);
+        $className = ucfirst($rawName) . 'Controller';
+        $viewFolder = strtolower($rawName);
+        $filePath = __DIR__ . "/app/controllers/{$className}.php";
+
+        if (file_exists($filePath)) {
+            Console::warn("Controller [{$className}] sudah ada di app/controllers/{$className}.php!");
+            exit(1);
+        }
+
+        $template = <<<PHP
+<?php
+// app/controllers/{$className}.php - Controller otomatis dihasilkan oleh NyamCenter CLI
+
+class {$className} extends Controller {
+    public function index() {
+        \$data['judul'] = 'Daftar {$rawName}';
+        
+        // 1. SQL Query: Ambil semua data
+        \$this->db->query("SELECT * FROM {$viewFolder} ORDER BY id DESC");
+        \$data['items'] = \$this->db->resultSet();
+
+        \$this->view('templates/header', \$data);
+        \$this->view('{$viewFolder}/index', \$data);
+        \$this->view('templates/footer');
+    }
+
+    public function create() {
+        \$data['judul'] = 'Tambah {$rawName} Baru';
+        \$this->view('templates/header', \$data);
+        \$this->view('{$viewFolder}/create', \$data);
+        \$this->view('templates/footer');
+    }
+
+    public function store() {
+        if (\$_SERVER['REQUEST_METHOD'] === 'POST') {
+            if (!Csrf::validateToken()) {
+                Session::flash('danger', 'CSRF token mismatch');
+                return redirect('{$viewFolder}/create');
+            }
+
+            // Validasi request input ala Laravel
+            \$validated = \$this->validate([
+                'nama' => 'required|min:3'
+            ], \$_POST, '{$viewFolder}/create');
+
+            // Simpan data
+            // {$rawName}::create(\$validated);
+            
+            Session::flash('success', 'Data {$rawName} berhasil disimpan!');
+            return redirect('{$viewFolder}');
+        }
+    }
+
+    public function edit(\$id = null) {
+        if (!\$id) {
+            return redirect('{$viewFolder}');
+        }
+
+        \$data['judul'] = 'Edit {$rawName}';
+        \$data['item'] = {$rawName}::find(\$id);
+
+        \$this->view('templates/header', \$data);
+        \$this->view('{$viewFolder}/edit', \$data);
+        \$this->view('templates/footer');
+    }
+
+    public function update() {
+        if (\$_SERVER['REQUEST_METHOD'] === 'POST') {
+            if (!Csrf::validateToken()) {
+                Session::flash('danger', 'CSRF token mismatch');
+                return redirect('{$viewFolder}');
+            }
+
+            \$id = filter_var(\$_POST['id'] ?? null, FILTER_VALIDATE_INT);
+            if (\$id) {
+                \$validated = \$this->validate([
+                    'nama' => 'required|min:3'
+                ], \$_POST, '{$viewFolder}/edit/' . \$id);
+
+                {$rawName}::update(\$id, \$validated);
+                Session::flash('success', 'Data {$rawName} berhasil diperbarui!');
+            }
+            return redirect('{$viewFolder}');
+        }
+    }
+
+    public function delete(\$id = null) {
+        if (\$id) {
+            {$rawName}::delete(\$id);
+            Session::flash('success', 'Data {$rawName} berhasil dihapus!');
+        }
+        return redirect('{$viewFolder}');
+    }
+}
+PHP;
+
+        file_put_contents($filePath, $template);
+        Console::success("Controller berhasil dibuat: " . Console::color("app/controllers/{$className}.php", "33"));
+        break;
+
+    case 'make:model':
+        if (!$argument) {
+            Console::error("Nama model harus ditentukan! Contoh: php NyamCenter make:model Category");
+            exit(1);
+        }
+
+        $rawName = str_replace('_model', '', $argument);
+        $className = ucfirst($rawName);
+        $tableName = strtolower($className) . 's';
+        $filePath = __DIR__ . "/app/models/{$className}.php";
+
+        if (file_exists($filePath)) {
+            Console::warn("Model [{$className}] sudah ada di app/models/{$className}.php!");
+            exit(1);
+        }
+
+        $template = <<<PHP
+<?php
+// app/models/{$className}.php - Model Active Record ala Eloquent
+
+class {$className} extends Model {
+    protected static \$table = '{$tableName}';
+    protected static \$primaryKey = 'id';
+}
+PHP;
+
+        file_put_contents($filePath, $template);
+        Console::success("Model berhasil dibuat: " . Console::color("app/models/{$className}.php", "33"));
+
+        // Opsi flag -m untuk sekaligus membuat migrasi
+        if (in_array('-m', $argv) || in_array('--migration', $argv)) {
+            $runner = new MigrationRunner();
+            $runner->createMigration("create_{$tableName}_table");
+        }
+        break;
+
+    case 'make:middleware':
+        if (!$argument) {
+            Console::error("Nama middleware harus ditentukan! Contoh: php NyamCenter make:middleware CheckRole");
+            exit(1);
+        }
+
+        $rawName = str_replace(['_middleware', 'Middleware'], '', $argument);
+        $className = ucfirst($rawName) . 'Middleware';
+        $filePath = __DIR__ . "/app/middlewares/{$className}.php";
+
+        if (!is_dir(__DIR__ . '/app/middlewares')) {
+            mkdir(__DIR__ . '/app/middlewares', 0777, true);
+        }
+
+        if (file_exists($filePath)) {
+            Console::warn("Middleware [{$className}] sudah ada di app/middlewares/{$className}.php!");
+            exit(1);
+        }
+
+        $template = <<<PHP
+<?php
+// app/middlewares/{$className}.php - Middleware Penjaga Request
+
+require_once __DIR__ . '/../core/Middleware.php';
+
+class {$className} implements MiddlewareInterface {
+    /**
+     * Handle incoming request
+     *
+     * @param Closure \$next
+     * @return mixed
+     */
+    public function handle(Closure \$next) {
+        // Tulis logika pengecekan di sini (contoh: cek sesi, role, token, dll)
+        // if (syarat_gagal) {
+        //     Session::flash('danger', 'Akses ditolak!');
+        //     return redirect('home');
+        // }
+
+        return \$next();
+    }
+}
+PHP;
+
+        file_put_contents($filePath, $template);
+        Console::success("Middleware berhasil dibuat: " . Console::color("app/middlewares/{$className}.php", "33"));
+        break;
+
+    case 'make:migration':
+        if (!$argument) {
+            Console::error("Nama migrasi harus ditentukan! Contoh: php NyamCenter make:migration create_orders_table");
+            exit(1);
+        }
+        $runner = new MigrationRunner();
+        $runner->createMigration($argument);
+        break;
+
+    case 'route:list':
+        Console::title("Daftar Routes Terdaftar (routes/web.php)");
+        $routes = Route::getRoutes();
+
+        printf("+-%'-8s-+-%'-30s-+-%'-35s-+-%'-20s-+\n", "", "", "", "");
+        printf("| %-8s | %-30s | %-35s | %-20s |\n", "Method", "URI", "Action", "Middleware");
+        printf("+-%'-8s-+-%'-30s-+-%'-35s-+-%'-20s-+\n", "", "", "", "");
+
+        foreach ($routes as $r) {
+            $methodColor = $r['method'] === 'GET' ? "32" : ($r['method'] === 'POST' ? "33" : "35");
+            $methodFormatted = Console::color(sprintf("%-8s", $r['method']), $methodColor);
+
+            $action = $r['action'];
+            if (is_array($action)) {
+                $actionStr = $action[0] . '@' . ($action[1] ?? 'index');
+            } elseif (is_callable($action)) {
+                $actionStr = 'Closure';
+            } else {
+                $actionStr = (string)$action;
+            }
+
+            $mwStr = !empty($r['middlewares']) ? implode(', ', $r['middlewares']) : '-';
+
+            printf("| %s | %-30s | %-35s | %-20s |\n", $methodFormatted, $r['uri'], $actionStr, $mwStr);
+        }
+        printf("+-%'-8s-+-%'-30s-+-%'-35s-+-%'-20s-+\n\n", "", "", "", "");
+        break;
+
+    case 'storage:link':
+        Console::title("Membuat Symbolic Link Storage (storage:link)");
+        
+        $target = __DIR__ . '/storage/app/public';
+        $link = __DIR__ . '/public/storage';
+
+        if (!is_dir($target)) {
+            mkdir($target, 0777, true);
+        }
+
+        if (is_link($link)) {
+            unlink($link);
+        }
+
+        if (!file_exists($link)) {
+            if (@symlink($target, $link)) {
+                Console::success("The [" . Console::color("public/storage", "33") . "] link has been connected to [" . Console::color("storage/app/public", "36") . "].");
+            } else {
+                if (!is_dir($link)) {
+                    mkdir($link, 0777, true);
+                }
+                Console::info("Folder [" . Console::color("public/storage", "33") . "] siap digunakan.");
+            }
+        } else {
+            Console::info("The [" . Console::color("public/storage", "33") . "] link is already present.");
+        }
+        break;
+
+    case 'list':
+    case '--help':
+    case '-h':
+    default:
+        echo "\n\033[35m=== NyamCenter CLI ===\033[0m  \033[37mCLI Command Runner v1.0\033[0m\n\n";
+
+        echo "\033[33mPenggunaan:\033[0m\n";
+        echo "  php NyamCenter <command> [arguments] [options]\n\n";
+
+        echo "\033[33mServer & Lingkungan:\033[0m\n";
+        echo "  \033[32mserve\033[0m [port]                   Jalankan built-in development server (default port: 8000)\n";
+        echo "  \033[32mdev\033[0m                            Jalankan Vite frontend dev server (live reload dari app.css)\n";
+        echo "  \033[32mbuild\033[0m                          Kompilasi asset Vite untuk mode production (ke public/build/)\n\n";
+
+        echo "\033[33mDatabase & Migrasi:\033[0m\n";
+        echo "  \033[32mmigrate\033[0m                        Jalankan semua file migrasi database yang baru\n";
+        echo "  \033[32mmigrate:rollback\033[0m               Batalkan (rollback) batch migrasi terakhir\n";
+        echo "  \033[32mmigrate:status\033[0m                 Tampilkan tabel status seluruh migrasi\n";
+        echo "  \033[32mdb:seed\033[0m                        Jalankan seeder untuk mengisi data dummy database\n\n";
+
+        echo "\033[33mStorage & Filesystem:\033[0m\n";
+        echo "  \033[32mstorage:link\033[0m                   Buat symbolic link public/storage -> storage/app/public\n\n";
+
+        echo "\033[33mGenerator (Make Commands):\033[0m\n";
+        echo "  \033[32mmake:controller\033[0m <Nama>         Buat Controller baru lengkap dengan method CRUD\n";
+        echo "  \033[32mmake:model\033[0m <Nama> [-m]         Buat Model Active Record (tambahkan -m untuk migrasi)\n";
+        echo "  \033[32mmake:migration\033[0m <Nama>         Buat file template migrasi baru di database/migrations/\n";
+        echo "  \033[32mmake:middleware\033[0m <Nama>        Buat file class middleware baru di app/middlewares/\n\n";
+
+        echo "\033[33mInformasi:\033[0m\n";
+        echo "  \033[32mroute:list\033[0m                     Tampilkan daftar semua route yang terdaftar di routes/web.php\n\n";
+        break;
+}

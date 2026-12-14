@@ -1,0 +1,21 @@
+{
+    "require": {
+        "nesbot/carbon": "^3.14"
+    },
+    "autoload": {
+        "classmap": [
+            "app/core/",
+            "app/controllers/",
+            "app/models/",
+            "app/middlewares/"
+        ],
+        "exclude-from-classmap": [
+            "app/core/Env.php",
+            "app/core/helpers.php"
+        ],
+        "files": [
+            "app/core/Env.php",
+            "app/core/helpers.php"
+        ]
+    }
+}

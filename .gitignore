@@ -1,0 +1,27 @@
+# Environment
+.env
+
+# Dependencies
+/node_modules
+/vendor
+
+# Database
+*.sqlite
+*.sqlite3
+
+# Vite & Hot Reload
+/public/hot
+/public/build
+
+# Storage Symlink & User Uploads
+/public/storage
+/storage/app/*
+!/storage/app/.gitkeep
+!/storage/app/public/
+/storage/app/public/*
+!/storage/app/public/.gitkeep
+
+# Logs & Cache
+*.log
+.DS_Store
+Thumbs.db
